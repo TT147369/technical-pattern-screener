@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "technical-pattern-screener"
+version = "0.1.0"
+description = "基于技术面形态的 A 股选股筛选器（条件A/B两套独立策略）"
+requires-python = ">=3.9"
+dependencies = [
+    "akshare>=1.12.0",
+    "pandas>=1.5.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["screener*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
