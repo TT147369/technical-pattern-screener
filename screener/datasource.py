@@ -111,6 +111,9 @@ def _parse_tencent_quote(raw: str) -> dict:
         "volume_ratio": _to_float(fields[49]),
         "turnover_rate": _to_float(fields[38]),
         "total_mv": _to_float(fields[45]),  # 总市值（亿元）
+        "float_mv": _to_float(fields[44]),  # 流通市值（亿元）
+        "dynamic_pe": _to_float(fields[39]),  # 动态市盈率
+        "pb": _to_float(fields[46]),  # 市净率
     }
 
 
@@ -176,6 +179,7 @@ def get_daily_history(symbol: str, days: int = 20) -> Optional[pd.DataFrame]:
             "close": float(k[2]),
             "high": float(k[3]),
             "low": float(k[4]),
+            "volume": float(k[5]) if len(k) >= 6 else float("nan"),  # 成交量（手）
         }
         for k in klines
         if len(k) >= 5

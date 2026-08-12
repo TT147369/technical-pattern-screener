@@ -1,0 +1,63 @@
+.page {
+  padding: 24rpx;
+  background: #f5f6f8;
+  min-height: 100vh;
+}
+.tabs {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 20rpx;
+}
+.tab {
+  padding: 14rpx 28rpx;
+  background: #fff;
+  border: 1rpx solid #e0e0e0;
+  border-radius: 12rpx;
+  font-size: 26rpx;
+  color: #333;
+}
+.tab.active {
+  background: #1a73e8;
+  color: #fff;
+  border-color: #1a73e8;
+}
+.summary {
+  font-size: 24rpx;
+  color: #666;
+  margin-bottom: 16rpx;
+}
+.loading {
+  font-size: 26rpx;
+  color: #999;
+  padding: 40rpx 0;
+  text-align: center;
+}
+.card {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 8rpx 20rpx;
+}
+.row {
+  display: flex;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+.row:last-child {
+  border-bottom: none;
+}
+.row.header text {
+  color: #999;
+  font-size: 24rpx;
+  font-weight: 500;
+}
+.col-name { flex: 1.4; text-align: left; }
+.col-code { flex: 1; text-align: left; color: #888; }
+.col-score { flex: 0.8; text-align: right; color: #1a73e8; }
+.col-gain { flex: 0.8; text-align: right; }
+.col-mv { flex: 0.9; text-align: right; }
+.empty {
+  text-align: center;
+  color: #999;
+  font-size: 26rpx;
+  padding: 80rpx 0;
+}

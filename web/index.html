@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>技术形态选股工具</title>
+  <style>
+    :root {
+      --primary: #1a73e8;
+      --border: #e0e0e0;
+      --bg: #f5f6f8;
+      --card: #ffffff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: #222;
+      padding: 16px;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    h1 { font-size: 20px; margin-bottom: 16px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab {
+      padding: 8px 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      cursor: pointer;
+      font-size: 14px;
+      transition: background .15s;
+    }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
+    .toolbar label { font-size: 13px; color: #666; }
+    .toolbar input, .toolbar select {
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    button.primary {
+      padding: 8px 20px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button.primary:disabled { opacity: .5; cursor: not-allowed; }
+    .summary { font-size: 13px; color: #555; margin-bottom: 12px; }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.06);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { color: #666; font-weight: 500; }
+    th:first-child, td:first-child { text-align: left; }
+    tr:hover td { background: #f8faff; }
+    .empty { text-align: center; color: #999; padding: 32px 0; }
+    .gain-pos { color: #d93025; }
+    .gain-neg { color: #188038; }
+    .error { color: #d93025; font-size: 13px; padding: 12px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 12px;
+      margin-right: 6px;
+    }
+    .badge-a { background: #e8f0fe; color: var(--primary); }
+    .badge-b { background: #fef7e0; color: #b06000; }
+    .backtest-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .backtest-grid .metric { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 13px; }
+    .backtest-grid .metric:last-child { border-bottom: none; }
+    .backtest-grid h3 { font-size: 15px; margin-bottom: 8px; }
+    .backtest-grid .metric b { color: var(--primary); }
+    @media (max-width: 600px) {
+      .backtest-grid { grid-template-columns: 1fr; }
+      table { font-size: 12px; }
+      th, td { padding: 6px 4px; }
+    }
+  </style>
+</head>
+<body>
+  <h1>技术形态选股工具</h1>
+
+  <div class="tabs">
+    <button class="tab active" data-view="screen">选股</button>
+    <button class="tab" data-view="backtest">回测</button>
+  </div>
+
+  <div id="view-screen">
+    <div class="toolbar">
+      <button class="primary" id="btn-screen">开始选股</button>
+      <label>Top N <input type="number" id="top-n" value="" placeholder="全部" style="width:70px"></label>
+      <label>ROE下限% <input type="number" id="min-roe" step="0.1" placeholder="不限" style="width:70px"></label>
+      <label>净利增速% <input type="number" id="min-profit-growth" step="0.1" placeholder="不限" style="width:70px"></label>
+      <label>PE上限 <input type="number" id="max-pe" step="0.1" placeholder="不限" style="width:70px"></label>
+    </div>
+    <div id="screen-summary" class="summary"></div>
+    <div class="tabs" id="strategy-tabs">
+      <button class="tab active" data-strategy="A">条件 A（涨停背景）</button>
+      <button class="tab" data-strategy="B">条件 B（量比换手率）</button>
+    </div>
+    <div class="card">
+      <table id="screen-table">
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+      <div class="empty" id="screen-empty">点击「开始选股」获取最新结果</div>
+    </div>
+  </div>
+
+  <div id="view-backtest" style="display:none">
+    <div class="toolbar">
+      <button class="primary" id="btn-backtest">运行回测</button>
+      <label>持有期(交易日) <input type="number" id="hold-days" value="5" style="width:60px"></label>
+      <label>样本数 <input type="number" id="sample" value="100" placeholder="全部" style="width:80px"></label>
+    </div>
+    <div id="backtest-summary" class="summary"></div>
+    <div class="card backtest-grid" id="backtest-results"></div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const fmt = (v, digits) => (v === null || v === undefined || Number.isNaN(v)) ? "-" : Number(v).toFixed(digits);
+
+    function setActive(tabs, el, attr) {
+      [...tabs.querySelectorAll(".tab")].forEach(t => t.classList.remove("active"));
+      el.classList.add("active");
+    }
+
+    let currentStrategy = "A";
+
+    $("btn-screen").addEventListener("click", runScreen);
+    $("btn-backtest").addEventListener("click", runBacktest);
+
+    document.querySelectorAll("#strategy-tabs .tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        setActive($("strategy-tabs"), tab);
+        currentStrategy = tab.dataset.strategy;
+        const data = $("screen-table").dataset;
+        if (data.lastResults) renderTable(JSON.parse(data.lastResults), currentStrategy);
+      });
+    });
+
+    document.querySelectorAll(".tabs > .tab[data-view]").forEach(tab => {
+      tab.addEventListener("click", () => {
+        setActive(tab.parentElement, tab);
+        const view = tab.dataset.view;
+        $("view-screen").style.display = view === "screen" ? "" : "none";
+        $("view-backtest").style.display = view === "backtest" ? "" : "none";
+      });
+    });
+
+    async function fetchJSON(url) {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      return resp.json();
+    }
+
+    async function runScreen() {
+      $("btn-screen").disabled = true;
+      $("screen-summary").textContent = "选股进行中，请稍候...";
+      $("screen-empty").textContent = "正在筛选全市场股票，可能需要数十秒...";
+      $("screen-table").querySelector("tbody").innerHTML = "";
+      try {
+        const q = new URLSearchParams();
+        if ($("top-n").value) q.set("top_n", $("top-n").value);
+        if ($("min-roe").value) q.set("min_roe", $("min-roe").value);
+        if ($("min-profit-growth").value) q.set("min_profit_growth", $("min-profit-growth").value);
+        if ($("max-pe").value) q.set("max_pe", $("max-pe").value);
+        const data = await fetchJSON("/api/screen" + (q.toString() ? "?" + q : ""));
+        const s = data.summary;
+        $("screen-summary").textContent =
+          `全市场 ${s.total_stocks} 只 · 条件A命中 ${s.strategy_a_hits} 只 · 条件B命中 ${s.strategy_b_hits} 只 · 生成于 ${s.generated_at}`;
+        $("screen-table").dataset.lastResults = JSON.stringify(data.results);
+        renderTable(data.results, currentStrategy);
+        $("screen-empty").style.display = "none";
+      } catch (e) {
+        $("screen-summary").innerHTML = `<div class="error">选股失败：${e.message}</div>`;
+      } finally {
+        $("btn-screen").disabled = false;
+      }
+    }
+
+    function renderTable(results, strategy) {
+      const rows = results[strategy] || [];
+      const columns = {
+        A: [["name","名称"],["symbol","代码"],["score","得分"],["price","价格"],["gain","涨幅%"],["market_cap","市值亿"],["volume_ratio","量比"],["turnover_rate","换手率%"],["limit_up_dates","涨停日期"],["pe","PE"],["roe","ROE%"],["profit_growth","增速%"]],
+        B: [["name","名称"],["symbol","代码"],["score","得分"],["price","价格"],["gain","涨幅%"],["market_cap","市值亿"],["volume_ratio","量比"],["turnover_rate","换手率%"],["pe","PE"],["roe","ROE%"],["profit_growth","增速%"]]
+      }[strategy];
+      const thead = $("screen-table").querySelector("thead");
+      const tbody = $("screen-table").querySelector("tbody");
+      thead.innerHTML = "<tr>" + columns.map(c => `<th>${c[1]}</th>`).join("") + "</tr>";
+      if (!rows.length) {
+        tbody.innerHTML = "";
+        $("screen-empty").style.display = "";
+        $("screen-empty").textContent = "当前策略无符合条件的股票";
+        return;
+      }
+      tbody.innerHTML = rows.map(r => {
+        const gainClass = r.gain >= 0 ? "gain-pos" : "gain-neg";
+        return "<tr>" + columns.map(([key]) => {
+          let cell = r[key] === null || r[key] === undefined || r[key] === "" ? "-" : r[key];
+          if (key === "gain" && r.gain !== null) cell = `<span class="${gainClass}">${fmt(r.gain,2)}%</span>`;
+          return `<td>${cell}</td>`;
+        }).join("") + "</tr>";
+      }).join("");
+      $("screen-empty").style.display = "none";
+    }
+
+    async function runBacktest() {
+      $("btn-backtest").disabled = true;
+      $("backtest-summary").textContent = "回测进行中，请稍候（逐股票拉取历史数据，样本越大越久）...";
+      $("backtest-results").innerHTML = "";
+      try {
+        const q = new URLSearchParams();
+        q.set("hold_days", $("hold-days").value || "5");
+        if ($("sample").value) q.set("sample", $("sample").value);
+        const data = await fetchJSON("/api/backtest?" + q.toString());
+        renderBacktest(data.results, $("hold-days").value || "5");
+        $("backtest-summary").textContent = "回测完成";
+      } catch (e) {
+        $("backtest-summary").innerHTML = `<div class="error">回测失败：${e.message}</div>`;
+      } finally {
+        $("btn-backtest").disabled = false;
+      }
+    }
+
+    function renderBacktest(results, holdDays) {
+      const grid = $("backtest-results");
+      grid.innerHTML = "";
+      ["A", "B"].forEach(strategy => {
+        const r = results[strategy] || {};
+        const card = document.createElement("div");
+        card.innerHTML = `
+          <h3>条件 ${strategy}（持有 ${holdDays} 日）</h3>
+          <div class="metric"><span>交易次数</span><b>${r.trade_count ?? "-"}</b></div>
+          <div class="metric"><span>平均收益</span><b>${fmt(r.avg_return,2)}%</b></div>
+          <div class="metric"><span>胜率</span><b>${fmt(r.win_rate,2)}%</b></div>
+          <div class="metric"><span>盈亏比</span><b>${r.profit_loss_ratio === null || r.profit_loss_ratio === undefined ? "-" : r.profit_loss_ratio}</b></div>`;
+        grid.appendChild(card);
+      });
+    }
+  </script>
+</body>
+</html>

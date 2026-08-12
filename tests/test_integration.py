@@ -85,21 +85,21 @@ def mock_datasource(monkeypatch):
 
 class TestCliRun:
     def test_success_exit_code(self, mock_datasource, tmp_path, capsys):
-        code = cli.run(["--output-dir", str(tmp_path)])
+        code = cli.run(["screen", "--output-dir", str(tmp_path)])
         assert code == 0
         out = capsys.readouterr().out
         assert "条件A" in out
         assert "条件B" in out
 
     def test_two_strategies_isolated(self, mock_datasource, tmp_path, capsys):
-        cli.run(["--output-dir", str(tmp_path)])
+        cli.run(["screen", "--output-dir", str(tmp_path)])
         out = capsys.readouterr().out
         assert "MatchA" in out
         assert "MatchBOnly" in out
         assert "NoMatch" not in out
 
     def test_csv_files_created(self, mock_datasource, tmp_path):
-        cli.run(["--output-dir", str(tmp_path)])
+        cli.run(["screen", "--output-dir", str(tmp_path)])
         files = sorted(p.name for p in tmp_path.iterdir())
         strategy_files = [f for f in files if f.startswith("screener_strategy_")]
         assert len(strategy_files) == 2
@@ -107,7 +107,7 @@ class TestCliRun:
         assert any("_B_" in f for f in strategy_files)
 
     def test_csv_strategy_a_has_limit_up_column(self, mock_datasource, tmp_path):
-        cli.run(["--output-dir", str(tmp_path)])
+        cli.run(["screen", "--output-dir", str(tmp_path)])
         import csv
 
         for f in tmp_path.iterdir():
@@ -118,7 +118,7 @@ class TestCliRun:
             assert "近20日涨停日期" in header
 
     def test_csv_strategy_b_has_volume_turnover_columns(self, mock_datasource, tmp_path):
-        cli.run(["--output-dir", str(tmp_path)])
+        cli.run(["screen", "--output-dir", str(tmp_path)])
         import csv
 
         for f in tmp_path.iterdir():
@@ -130,7 +130,7 @@ class TestCliRun:
             assert "换手率%" in header
 
     def test_limit_option(self, mock_datasource, tmp_path):
-        code = cli.run(["--output-dir", str(tmp_path), "--limit", "1"])
+        code = cli.run(["screen", "--output-dir", str(tmp_path), "--limit", "1"])
         assert code == 0
 
     def test_failure_returns_nonzero(self, monkeypatch, tmp_path):
@@ -138,7 +138,7 @@ class TestCliRun:
             raise RuntimeError("数据源不可用")
 
         monkeypatch.setattr(datasource, "get_stock_list", boom)
-        code = cli.run(["--output-dir", str(tmp_path)])
+        code = cli.run(["screen", "--output-dir", str(tmp_path)])
         assert code == 1
 
 

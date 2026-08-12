@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "pages/result/result",
+    "pages/detail/detail"
+  ],
+  "window": {
+    "navigationBarTitleText": "技术形态选股",
+    "navigationBarBackgroundColor": "#1a73e8",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f5f6f8"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

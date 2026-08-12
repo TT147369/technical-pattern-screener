@@ -1,0 +1,39 @@
+<view class="page">
+  <view class="tabs">
+    <view
+      wx:for="{{strategyTabs}}"
+      wx:key="key"
+      class="tab {{strategy === item.key ? 'active' : ''}}"
+      data-key="{{item.key}}"
+      bindtap="switchStrategy"
+    >{{item.label}}</view>
+  </view>
+
+  <view class="summary" wx:if="{{summary}}">{{summary}}</view>
+  <view class="loading" wx:if="{{loading}}">正在筛选全市场股票...</view>
+
+  <view class="card" wx:if="{{rows.length}}">
+    <view class="row header">
+      <text class="col-name">名称</text>
+      <text class="col-code">代码</text>
+      <text class="col-score">得分</text>
+      <text class="col-gain">涨幅%</text>
+      <text class="col-mv">市值亿</text>
+    </view>
+    <view
+      class="row"
+      wx:for="{{rows}}"
+      wx:key="symbol"
+      data-symbol="{{item.symbol}}"
+      bindtap="goDetail"
+    >
+      <text class="col-name">{{item.name}}</text>
+      <text class="col-code">{{item.symbol}}</text>
+      <text class="col-score">{{item.score}}</text>
+      <text class="col-gain">{{item.gain}}</text>
+      <text class="col-mv">{{item.market_cap}}</text>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{!loading && !rows.length && summary}}">当前策略无符合条件的股票</view>
+</view>

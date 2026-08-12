@@ -71,8 +71,9 @@ class TestSaveCsv:
             row = next(reader)
         assert list(COLUMN_LABELS[c] for c in STRATEGY_COLUMNS["B"]) == header
         assert row[1] == "600000"
-        assert row[9] == "2.50"  # volume_ratio
-        assert row[10] == "3.00"  # turnover_rate
+        assert row[3] == ""  # score（测试数据未打分时为空）
+        assert row[10] == "2.50"  # volume_ratio
+        assert row[11] == "3.00"  # turnover_rate
 
     def test_save_csv_empty_results(self, tmp_path):
         path = save_csv("A", [], str(tmp_path))

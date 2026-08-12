@@ -12,6 +12,7 @@ STRATEGY_COLUMNS = {
         "strategy",
         "symbol",
         "name",
+        "score",
         "price",
         "gain",
         "market_cap",
@@ -19,11 +20,15 @@ STRATEGY_COLUMNS = {
         "lower_shadow_ratio",
         "body_ratio",
         "limit_up_dates",
+        "pe",
+        "roe",
+        "profit_growth",
     ],
     "B": [
         "strategy",
         "symbol",
         "name",
+        "score",
         "price",
         "gain",
         "market_cap",
@@ -32,6 +37,9 @@ STRATEGY_COLUMNS = {
         "body_ratio",
         "volume_ratio",
         "turnover_rate",
+        "pe",
+        "roe",
+        "profit_growth",
     ],
 }
 
@@ -39,6 +47,7 @@ COLUMN_LABELS = {
     "strategy": "策略",
     "symbol": "代码",
     "name": "名称",
+    "score": "得分",
     "price": "最新价",
     "gain": "涨幅%",
     "market_cap": "市值(亿)",
@@ -48,6 +57,9 @@ COLUMN_LABELS = {
     "volume_ratio": "量比",
     "turnover_rate": "换手率%",
     "limit_up_dates": "近20日涨停日期",
+    "pe": "PE",
+    "roe": "ROE%",
+    "profit_growth": "净利增速%",
 }
 
 
@@ -63,9 +75,12 @@ def _format_row(row: dict, columns: List[str]) -> List[str]:
             "body_ratio",
             "volume_ratio",
             "turnover_rate",
+            "pe",
+            "roe",
+            "profit_growth",
         ):
             value = "" if value in (None, "") else f"{float(value):.2f}"
-        elif col == "gain":
+        elif col in ("gain", "score"):
             value = "" if value in (None, "") else f"{float(value):.2f}"
         values.append(str(value))
     return values

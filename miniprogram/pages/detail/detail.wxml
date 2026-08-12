@@ -1,0 +1,24 @@
+<view class="page">
+  <block wx:if="{{info}}">
+    <view class="card" wx:if="{{info.error}}">
+      <view class="title">{{info.name}}</view>
+      <view class="error">{{info.error}}</view>
+    </view>
+
+    <view class="card" wx:else>
+      <view class="title">{{info.name}}（{{info.symbol}}）</view>
+      <view class="row"><text class="label">最新价</text><text>{{info.price}}</text></view>
+      <view class="row"><text class="label">涨幅</text><text>{{info.gain}}%</text></view>
+      <view class="row"><text class="label">综合得分</text><text class="score">{{info.score}}</text></view>
+      <view class="row"><text class="label">市值(亿)</text><text>{{info.market_cap}}</text></view>
+      <view class="row"><text class="label">量比</text><text>{{info.volume_ratio}}</text></view>
+      <view class="row"><text class="label">换手率</text><text>{{info.turnover_rate}}%</text></view>
+      <view class="row"><text class="label">PE</text><text>{{info.pe}}</text></view>
+      <view class="row"><text class="label">ROE</text><text>{{info.roe}}%</text></view>
+      <view class="row"><text class="label">净利增速</text><text>{{info.profit_growth}}%</text></view>
+      <view class="row"><text class="label">上影线</text><text>{{info.upper_shadow_ratio}}%</text></view>
+      <view class="row"><text class="label">下影线</text><text>{{info.lower_shadow_ratio}}%</text></view>
+      <view class="row"><text class="label">实体</text><text>{{info.body_ratio}}%</text></view>
+    </view>
+  </block>
+</view>
