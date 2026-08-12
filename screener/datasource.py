@@ -8,8 +8,9 @@
 
 from __future__ import annotations
 
+import functools
+import threading
 import time
-from functools import lru_cache
 from typing import List, Optional
 
 import pandas as pd
@@ -22,6 +23,40 @@ SINA_UA = {
 }
 REQUEST_TIMEOUT = 15
 MAX_RETRY = 3
+
+# 数据缓存有效期（秒）。日K在盘中实时变化，需短过期保证动态更新；
+# 股票列表变动极慢，可长过期。
+KLINE_CACHE_TTL = 60
+STOCK_LIST_CACHE_TTL = 1800
+
+
+def ttl_cache(seconds: int):
+    """带过期时间的线程安全缓存装饰器。
+
+    与 lru_cache 的区别：缓存项超过 seconds 秒后自动失效并重新获取，
+    用于确保盘中行情动态更新。
+    """
+
+    def decorator(func):
+        cache: dict = {}
+        cache_lock = threading.Lock()
+
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            key = args + tuple(sorted(kwargs.items()))
+            now = time.time()
+            with cache_lock:
+                hit = cache.get(key)
+                if hit and now - hit[0] < seconds:
+                    return hit[1]
+            value = func(*args, **kwargs)
+            with cache_lock:
+                cache[key] = (now, value)
+            return value
+
+        return wrapper
+
+    return decorator
 
 
 def _safe_request(url: str, params: Optional[dict] = None, headers=None) -> requests.Response:
@@ -48,7 +83,7 @@ def _is_st(name: str) -> bool:
     return "ST" in name.upper()
 
 
-@lru_cache(maxsize=1)
+@ttl_cache(STOCK_LIST_CACHE_TTL)
 def get_stock_list() -> pd.DataFrame:
     """获取沪深主板股票列表（代码、名称），过滤 ST 与主板外代码。
 
@@ -157,7 +192,7 @@ def get_realtime_quote(symbols: Optional[List[str]] = None) -> pd.DataFrame:
     return pd.DataFrame(all_records)
 
 
-@lru_cache(maxsize=4096)
+@ttl_cache(KLINE_CACHE_TTL)
 def get_daily_history(symbol: str, days: int = 20) -> Optional[pd.DataFrame]:
     """获取单只股票最近 N 个交易日的日K线（前复权）。"""
     tsymbol = _tencent_symbol(symbol)

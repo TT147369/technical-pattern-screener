@@ -103,6 +103,13 @@
       <label>ROE下限% <input type="number" id="min-roe" step="0.1" placeholder="不限" style="width:70px"></label>
       <label>净利增速% <input type="number" id="min-profit-growth" step="0.1" placeholder="不限" style="width:70px"></label>
       <label>PE上限 <input type="number" id="max-pe" step="0.1" placeholder="不限" style="width:70px"></label>
+      <label><input type="checkbox" id="auto-refresh" checked> 自动刷新</label>
+      <label>间隔 <select id="refresh-interval">
+        <option value="30">30秒</option>
+        <option value="60" selected>60秒</option>
+        <option value="120">2分钟</option>
+        <option value="300">5分钟</option>
+      </select></label>
     </div>
     <div id="screen-summary" class="summary"></div>
     <div class="tabs" id="strategy-tabs">
@@ -138,9 +145,33 @@
     }
 
     let currentStrategy = "A";
+    let refreshTimer = null;
+    let lastUpdate = null;
 
     $("btn-screen").addEventListener("click", runScreen);
     $("btn-backtest").addEventListener("click", runBacktest);
+
+    $("auto-refresh").addEventListener("change", () => {
+      if ($("auto-refresh").checked) startAutoRefresh();
+      else stopAutoRefresh();
+    });
+    $("refresh-interval").addEventListener("change", startAutoRefresh);
+
+    function startAutoRefresh() {
+      stopAutoRefresh();
+      const ms = parseInt($("refresh-interval").value, 10) * 1000;
+      refreshTimer = setInterval(() => {
+        if ($("view-screen").style.display === "none") return;
+        runScreen(true);
+      }, ms);
+    }
+
+    function stopAutoRefresh() {
+      if (refreshTimer) {
+        clearInterval(refreshTimer);
+        refreshTimer = null;
+      }
+    }
 
     document.querySelectorAll("#strategy-tabs .tab").forEach(tab => {
       tab.addEventListener("click", () => {
@@ -166,11 +197,13 @@
       return resp.json();
     }
 
-    async function runScreen() {
-      $("btn-screen").disabled = true;
-      $("screen-summary").textContent = "选股进行中，请稍候...";
-      $("screen-empty").textContent = "正在筛选全市场股票，可能需要数十秒...";
-      $("screen-table").querySelector("tbody").innerHTML = "";
+    async function runScreen(silent = false) {
+      if (!silent) $("btn-screen").disabled = true;
+      if (!silent) {
+        $("screen-summary").textContent = "选股进行中，请稍候...";
+        $("screen-empty").textContent = "正在筛选全市场股票，可能需要数十秒...";
+        $("screen-table").querySelector("tbody").innerHTML = "";
+      }
       try {
         const q = new URLSearchParams();
         if ($("top-n").value) q.set("top_n", $("top-n").value);
@@ -179,15 +212,17 @@
         if ($("max-pe").value) q.set("max_pe", $("max-pe").value);
         const data = await fetchJSON("/api/screen" + (q.toString() ? "?" + q : ""));
         const s = data.summary;
+        lastUpdate = new Date();
         $("screen-summary").textContent =
-          `全市场 ${s.total_stocks} 只 · 条件A命中 ${s.strategy_a_hits} 只 · 条件B命中 ${s.strategy_b_hits} 只 · 生成于 ${s.generated_at}`;
+          `全市场 ${s.total_stocks} 只 · 条件A命中 ${s.strategy_a_hits} 只 · 条件B命中 ${s.strategy_b_hits} 只 · ` +
+          `数据生成 ${s.generated_at} · 页面刷新 ${lastUpdate.toLocaleTimeString()}`;
         $("screen-table").dataset.lastResults = JSON.stringify(data.results);
         renderTable(data.results, currentStrategy);
         $("screen-empty").style.display = "none";
       } catch (e) {
-        $("screen-summary").innerHTML = `<div class="error">选股失败：${e.message}</div>`;
+        if (!silent) $("screen-summary").innerHTML = `<div class="error">选股失败：${e.message}</div>`;
       } finally {
-        $("btn-screen").disabled = false;
+        if (!silent) $("btn-screen").disabled = false;
       }
     }
 
@@ -250,6 +285,9 @@
         grid.appendChild(card);
       });
     }
+
+    startAutoRefresh();
+    runScreen();
   </script>
 </body>
 </html>
