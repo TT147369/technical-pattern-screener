@@ -237,7 +237,9 @@ class _Handler(BaseHTTPRequestHandler):
 def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="screener-api", description="技术形态选股工具 Web 后端")
     parser.add_argument("--host", default="0.0.0.0", help="监听地址（默认 0.0.0.0）")
-    parser.add_argument("--port", type=int, default=8000, help="监听端口（默认 8000）")
+    # 免费容器平台（Railway/Render 等）通过 PORT 环境变量注入监听端口
+    default_port = int(os.environ.get("PORT", "8000"))
+    parser.add_argument("--port", type=int, default=default_port, help="监听端口（默认取 PORT 环境变量，缺省 8000）")
     parser.add_argument("--web-dir", default=DEFAULT_WEB_DIR, help="前端静态文件目录")
     return parser.parse_args(argv)
 
